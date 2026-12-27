@@ -1,7 +1,43 @@
-<?php if(!in_array($user->data()->id,$master_account)){ Redirect::to($us_url_root.'users/admin.php');} //only allow master accounts to manage plugins! ?>
 <?php
-include "plugin_info.php";
-pluginActive($plugin_name);
+if (!isset($user, $master_account)) {
+    return;
+}
+if (!in_array($user->data()->id, $master_account)) {
+    Redirect::to($us_url_root . 'users/admin.php');
+}
+
+include __DIR__ . '/plugin_info.php';
+require_once __DIR__ . '/functions.php';
+if (!localhostLoginActive()) {
+    usError('Localhost Login is inactive. Check activation in the Plugin Manager.');
+    Redirect::to($us_url_root . 'users/admin.php?view=plugins');
+    return;
+}
+
+$lhlFilter = "folder = ? AND page = 'login.php' AND position = 'body' AND hook = 'hooks/loginbody.php'";
+$lhlHooks = $db->query("SELECT id, disabled FROM us_plugin_hooks WHERE $lhlFilter", [$plugin_name]);
+$lhlHook = $lhlHooks->count() === 1 ? $lhlHooks->first() : null;
+$lhlHidden = $lhlHook && $lhlHook->disabled == 1;
+
+if (Server::get('REQUEST_METHOD') === 'POST' && filter_has_var(INPUT_POST, 'restore_login_link')) {
+    if (!localhostLoginValidToken()) {
+        usError('The request could not be verified. Please try again.');
+    } elseif (!$lhlHidden || Input::get('restore_login_link', false) !== (string) $lhlHook->id) {
+        usError('The login link has changed. Check its current status.');
+    } else {
+        $db->query(
+            "UPDATE us_plugin_hooks SET disabled = 0 WHERE $lhlFilter AND id = ? AND disabled = 1",
+            [$plugin_name, $lhlHook->id]
+        );
+        if ($db->error() || $db->count() !== 1) {
+            usError('The login link could not be restored. Check its status and try again.');
+        } else {
+            logger($user->data()->id, 'USPlugins', 'Localhost Login link restored');
+            usSuccess('Login link restored. It appears only on local sign-in pages while the plugin is active.');
+        }
+    }
+    Redirect::to($us_url_root . 'users/admin.php?view=plugins_config&plugin=localhostlogin');
+}
 ?>
 <div class="content mt-3">
   <div class="row">
@@ -11,26 +47,27 @@ pluginActive($plugin_name);
 
       <div class="alert alert-warning" role="alert">
         <h5><i class="fas fa-exclamation-triangle"></i> Development Tool Only</h5>
-        <p class="mb-0">This plugin is intended for <strong>local development environments only</strong>. It allows passwordless authentication and bypasses all security measures including 2FA. Never use this on a production server.</p>
+        <p class="mb-0">Use only on an <strong>isolated local copy</strong>. This tool switches test accounts without a password or two-factor authentication. Never use it in production.</p>
       </div>
 
-      <?php
-      $lhlDefined = defined('US_LOCALHOST_LOGIN') && US_LOCALHOST_LOGIN === true;
-      $lhlLocal = isLocalhost();
-      ?>
+      <?php $lhlLocal = isLocalhost(); ?>
       <div class="card mb-4">
         <div class="card-header">
           <h5>Status on this request</h5>
         </div>
         <div class="card-body">
           <ul class="mb-3">
-            <li><code>US_LOCALHOST_LOGIN</code> in <code>users/init.php</code>: <strong><?= $lhlDefined ? 'defined' : 'not defined' ?></strong></li>
-            <li>This request counts as local: <strong><?= $lhlLocal ? 'yes' : 'no' ?></strong></li>
-            <li>Localhost Login is <strong><?= ($lhlDefined && $lhlLocal) ? 'available' : 'off' ?></strong></li>
+            <li>Plugin Manager status: <strong>active</strong></li>
+            <li>UserSpice recognizes this request as local: <strong><?= $lhlLocal ? 'yes' : 'no' ?></strong></li>
+            <li>Account picker: <strong><?= $lhlLocal ? 'available' : 'off' ?></strong></li>
+            <li>Login link preference: <strong><?= !$lhlHook ? 'unavailable' : ($lhlHidden ? 'hidden' : 'enabled') ?></strong></li>
           </ul>
-          <?php if (!$lhlDefined) { ?>
-            <p class="mb-1">To turn it on for this machine only, add this line to <code>users/init.php</code> on your development copy. Don't add it on a server other people can reach.</p>
-            <pre class="mb-0"><code>define('US_LOCALHOST_LOGIN', true);</code></pre>
+          <?php if ($lhlHidden) { ?>
+            <form method="post" class="mb-3">
+              <p id="lhl-restore-help" class="mb-2">Earlier versions hid this link on deactivation. If you hid it on purpose, leave it off. Hiding the link does not disable the account picker.</p>
+              <input type="hidden" name="csrf" value="<?= Token::generate() ?>">
+              <button type="submit" class="btn btn-primary" name="restore_login_link" value="<?= (int) $lhlHook->id ?>" aria-describedby="lhl-restore-help">Restore login link</button>
+            </form>
           <?php } ?>
         </div>
       </div>
@@ -44,9 +81,9 @@ pluginActive($plugin_name);
 
           <h6>Features:</h6>
           <ul>
-            <li>Adds a <strong>[Localhost Login]</strong> link to the bottom of the login page</li>
-            <li>Provides a dropdown menu of all users in the system</li>
-            <li>Allows one-click login as any user</li>
+            <li>Adds a <strong>Localhost Login</strong> link below the sign-in form</li>
+            <li>Provides a searchable list of test accounts</li>
+            <li>Lets you switch between test accounts</li>
             <li>Bypasses password requirements and 2FA</li>
             <li>All login attempts are logged for auditing</li>
           </ul>
@@ -58,14 +95,12 @@ pluginActive($plugin_name);
           <h5>Security</h5>
         </div>
         <div class="card-body">
-          <p>This plugin includes multiple security measures to prevent misuse:</p>
+          <p>The login link and account picker require an active plugin and a local request as determined by UserSpice <code>isLocalhost()</code>.</p>
           <ul>
-            <li><strong>Two locks:</strong> the login page and link only work when <code>define('US_LOCALHOST_LOGIN', true);</code> is in <code>users/init.php</code> <em>and</em> the request is genuinely local. Plugin settings travel with your code when you deploy; <code>users/init.php</code> is per server, so the plugin stays off wherever you haven't added the line.</li>
-            <li><strong>CSRF protection:</strong> All form submissions are protected with CSRF tokens</li>
-            <li><strong>Audit logging:</strong> Every localhost login attempt is recorded in the UserSpice logs</li>
-            <li><strong>Access denial logging:</strong> Any attempt to access from a non-localhost IP is logged and denied</li>
+            <li>Deactivate Localhost Login in the Plugin Manager to turn off both the link and direct access to the picker.</li>
+            <li>Hiding the login link only changes the sign-in page.</li>
+            <li>UserSpice checks the form token and logs login attempts and denied access to the picker.</li>
           </ul>
-          <p class="text-muted"><small>"Genuinely local" uses <code>isLocalhost()</code>. On UserSpice 6.1.8 and later that means a connection from 127.0.0.1 or ::1 with no proxy or tunnel in front and a localhost host name, so a same-server proxy or Cloudflare Tunnel doesn't count. To use another host name for your dev site, list it in <code>define('US_LOCAL_HOSTS', ['mysite.test']);</code> in <code>users/init.php</code>. Older UserSpice versions only check the 127.0.0.1 / ::1 address, which is another reason for the init.php line.</small></p>
         </div>
       </div>
 
@@ -75,12 +110,11 @@ pluginActive($plugin_name);
         </div>
         <div class="card-body">
           <ol>
-            <li>Add <code>define('US_LOCALHOST_LOGIN', true);</code> to <code>users/init.php</code> on your development copy</li>
-            <li>Make sure you're accessing your UserSpice installation from <strong>localhost</strong> (e.g., <code>http://localhost/your-site/</code>), not through a proxy or tunnel</li>
+            <li>Activate <strong>Localhost Login</strong> in the Plugin Manager on your isolated development copy</li>
+            <li>Open your site on <strong>localhost</strong></li>
             <li>Navigate to the login page</li>
-            <li>Click the <strong>[Localhost Login]</strong> link at the bottom of the form</li>
-            <li>Select a user from the dropdown</li>
-            <li>Click Sign In - you'll be logged in immediately as that user</li>
+            <li>Choose <strong>Localhost Login</strong> below the sign-in form</li>
+            <li>Find the test account in the searchable list and sign in</li>
           </ol>
         </div>
       </div>
