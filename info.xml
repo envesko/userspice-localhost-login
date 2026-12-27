@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin>
+  <name>Localhost Login</name>
+  <author>Envesko</author>
+<!-- Feel free to include your github repo here -->
+  <website>https://github.com/envesko/userspice-localhost-login</website>
+
+<!-- the version of the plugin itself-->
+  <version>1.0.3</version>
+
+<!-- release date of THIS version -->
+  <release>November 10, 2026</release>
+
+<!-- the last version of UserSpice you tested the plugin with -->
+  <tested>6.0.0</tested>
+
+<!-- What does your plugin do? -->
+  <description>This is the plugin to allow you to authenticate to an account from a public facing page with no password. This bypasses 2FA and other security. Security practices are in place to ensure access from a localhost server only.</description>
+
+  <!-- This is the launch button in the plugin manager. If it is blank or missing, Configure Plugin will show up. -->
+    <button></button>
+</plugin>
