@@ -1,0 +1,53 @@
+.ll-picker {
+  max-width: 36rem;
+  padding: clamp(1rem, 4vh, 3rem) 0;
+}
+
+.ll-picker [aria-busy="true"] {
+  opacity: .55;
+  cursor: progress;
+}
+
+.ll-picker #login-form:not(:has(.ll-action)) + .ll-shortcuts {
+  display: none;
+}
+
+.ll-picker .ll-identity {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ll-picker .ll-action {
+  flex: none;
+  white-space: nowrap;
+}
+
+.ll-picker :is(.form-control, .btn) {
+  min-height: 2.75rem;
+}
+
+.ll-picker .list-group-item:focus-within {
+  background: var(--bs-primary-bg-subtle, #e7f1ff);
+}
+
+.ll-picker :is(.btn, a, #ll-page):focus-visible {
+  outline: 3px solid var(--bs-emphasis-color, #212529);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+.ll-picker kbd {
+  background: var(--bs-tertiary-bg, #f8f9fa);
+  color: inherit;
+  border: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+@media (max-width: 32rem), (pointer: coarse) {
+  .ll-picker .ll-shortcuts {
+    display: none;
+  }
+
+  .ll-picker .list-group-item {
+    padding-inline: .75rem;
+  }
+}
