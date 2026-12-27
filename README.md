@@ -50,6 +50,16 @@ If the button is missing, open **Configure** to check whether UserSpice recogniz
 
 If Plugin Manager cannot save `plugins.ini.php`, it may still display **Active** after deactivation. The picker stays off while the activation records disagree. Make the file writable and retry deactivation.
 
+### Rolling back an active installation to 1.0.3
+
+Before upgrading, save the 1.0.3 plugin folder, its local opt-in setting, the `localhostlogin` entry in `plugins.ini.php` and the matching rows in `us_plugins` and `us_plugin_hooks`.
+
+1. Pause local requests. Replace the entire `usersc/plugins/localhostlogin/` directory with the saved 1.0.3 folder. Extracting over 1.0.4 leaves nine extra files, including `migrate.php`, which can undo the hook repair. Keep the registration and INI entry active. Deactivating and reactivating 1.0.3 can make a hidden link visible.
+2. In `us_plugin_hooks`, find the single row for `folder = 'localhostlogin'`, `page = 'login.php'`, `position = 'body'` and `hook = 'hooks/loginbody.php'`. Check its ID and `disabled` value against the backup. If the row is missing, duplicated or different, reconcile it with the backup before proceeding.
+3. On that same ID, change only `position` to `bottom` and `hook` to `hooks/loginbottom.php`. Verify that exactly one row changed and `disabled` stayed the same (`0` for visible, `1` for hidden).
+4. For an exact rollback, restore the saved `updates` and `last_check` values on the `us_plugins` row for `plugin = 'localhostlogin'`. Preserve earlier history. If you keep migration `00001` recorded, the next 1.0.4 upgrade still repairs the mapping without adding a second marker.
+5. Restore the original 1.0.3 local opt-in setting and resume requests. With that opt-in enabled, check the signed-out login page on localhost in **Bottom of Forms**. Expect one link below the form when visible and none when hidden. Check ordinary sign-in too.
+
 ## Switching accounts
 
 Search by the start of a username, first name, last name or full name. Enter `123` or `#123` for an exact user ID. Enter `@123` to find usernames starting with those digits.

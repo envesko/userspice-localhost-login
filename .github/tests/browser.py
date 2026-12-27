@@ -24,7 +24,7 @@ TESTS = Path(__file__).resolve().parent
 PLUGIN = TESTS.parents[1]
 STOCK = "fb09ec62c98f0a1b53c2b9981a2ac99ffe2839d8b29ae8887aa30b118b6ed108"
 STEPS = ("installed", "active", "browsed", "switched", "limited",
-         "inactive", "reactivated", "hidden", "restored", "deleted")
+         "inactive", "reactivated", "hidden", "restored", "delete-failed", "deleted")
 RUNTIME = (
     "activate.php", "configure.php", "delete.php", "footer.php", "functions.php", "header.php",
     "info.xml", "install.php", "logo.png", "migrate.php", "plugin_info.php", "uninstall.php", "update.php",
@@ -118,7 +118,7 @@ async function install(admin, guest) {
     await admin.waitForURL(url => url.pathname === '/users/admin.php');
 }
 
-async function manage(admin, action) {
+async function manage(admin, action, expectFailure = false) {
     stage = 'Plugin Manager ' + action;
     await visit(admin, '/users/admin.php?view=plugins');
     const row = admin.locator('tr[data-plugin-name]:has(input[name=plugin][value=localhostlogin])');
@@ -127,6 +127,12 @@ async function manage(admin, action) {
             dialog.message().includes('plugin files will be deleted') ? dialog.accept() : dialog.dismiss());
     }
     await row.locator('button[name=' + action + ']').click();
+    if (expectFailure) {
+        await admin.locator('.us-toast').filter({hasText: 'Localhost Login could not be deleted'}).waitFor();
+        check(await row.locator('button[name=delete]').isVisible(), 'delete must be retryable');
+        check(!await admin.locator('.us-toast').filter({hasText: 'has been deleted'}).count(), 'false delete success');
+        return;
+    }
     if (action === 'delete') {
         await row.waitFor({state: 'detached'});
     } else {
@@ -353,6 +359,8 @@ async function run(browser) {
     await checkpoint('restored');
 
     await manage(admin, 'deactivate');
+    await manage(admin, 'delete', true);
+    await checkpoint('delete-failed');
     await manage(admin, 'delete');
     await noLink(guest);
     check(posts === 2, 'expected one accepted and one limited POST');

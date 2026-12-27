@@ -6,7 +6,7 @@ require __DIR__.'/bootstrap.php';
 
 $step = $argv[1] ?? '';
 check(in_array($step, [
-    'installed', 'active', 'browsed', 'switched', 'limited', 'inactive', 'reactivated', 'hidden', 'restored', 'deleted',
+    'installed', 'active', 'browsed', 'switched', 'limited', 'inactive', 'reactivated', 'hidden', 'restored', 'delete-failed', 'deleted',
 ], true), 'Unknown lifecycle checkpoint.');
 $plugins = '/site/usersc/plugins';
 $init = hash_file('sha256', '/site/users/init.php');
@@ -56,6 +56,15 @@ if ($step === 'limited') {
         'Expected UserSpice to enforce the configured total on the switch action.');
 }
 
+if ($step === 'delete-failed') {
+    // The manager already wrote 0 before including delete.php.
+    check($ini === '0' && is_file($plugins.'/localhostlogin/delete.php') && count($registrations) === 1
+        && $registrations[0]['status'] === 'uninstalled' && count($hooks) === 1,
+        'Failed cleanup must keep the inactive registration, hook and plugin files for retry.');
+    $db->exec('DROP TABLE hold_registration');
+    exit;
+}
+
 if ($step === 'deleted') {
     check($ini === '0' && !$registrations && !$hooks && !is_dir($plugins.'/localhostlogin'),
         'Delete must remove the registration, hook and disposable plugin directory.');
@@ -81,6 +90,12 @@ if ($step === 'active') {
     [$original, $checked] = json_decode(file_get_contents($state), true, 512, JSON_THROW_ON_ERROR);
     check($ids === $original, 'Activation replaced the registration or hook.');
     check(!$inactive || $checked === $record['last_check'], 'Deactivation changed the last check.');
+}
+
+if ($step === 'restored') {
+    // Reject the second DELETE after the hook has been removed in the transaction.
+    $db->exec('CREATE TABLE hold_registration (id INT PRIMARY KEY, FOREIGN KEY (id) REFERENCES us_plugins(id))');
+    $db->exec('INSERT INTO hold_registration VALUES ('.(int) $record['id'].')');
 }
 
 if ($step === 'reactivated') {
