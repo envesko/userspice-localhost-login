@@ -4,7 +4,7 @@
   <author>Envesko</author>
   <website>https://github.com/envesko/userspice-localhost-login</website>
   <version>1.0.4</version>
-  <release>Unreleased</release>
+  <release>December 27, 2026</release>
   <tested>6.2.1</tested>
   <fa_icon>fas fa-laptop-code</fa_icon>
   <description>Switch between test accounts on an isolated development site. Requires activation in the Plugin Manager and a request that UserSpice recognizes as local. Bypasses passwords and two-factor authentication. Never use in production.</description>

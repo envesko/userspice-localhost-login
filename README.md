@@ -4,7 +4,7 @@
 
 ## Changes in 1.0.4
 
-**Unreleased.** The account switcher was tested with UserSpice 6.2.1 on PHP 8.3 and 8.4.
+**Released December 27, 2026.** The account switcher was tested with UserSpice 6.2.1 on PHP 8.3 and 8.4.
 
 - Activate the plugin on localhost. No additional configuration is needed.
 - The **Localhost Login** button appears below the sign-in options in both login layouts.
@@ -24,13 +24,13 @@ Download UserSpice from [userspice.com](https://userspice.com/).
 ### Recommended (via Spice Shaker)
 
 1. Open **Spice Shaker** in the UserSpice Admin Dashboard.
-2. Search for **Localhost Login** and check the version. Use these steps once 1.0.4 appears in the catalog.
+2. Search for **Localhost Login** and select **1.0.4** when shown. Otherwise, [install it manually](#manually).
 3. Choose **Download**, then **Check it Out!**.
 4. In **Plugin Manager**, install **Localhost Login** if prompted and activate it.
 
 ### Manually
 
-1. Extract `localhostlogin.zip` from the GitHub release when available.
+1. Download and extract [localhostlogin.zip](https://github.com/envesko/userspice-localhost-login/releases/download/v1.0.4/localhostlogin.zip) attached to the 1.0.4 GitHub release.
 2. Copy the `localhostlogin` folder into `usersc/plugins/`. The manifest should be at `usersc/plugins/localhostlogin/info.xml`.
 3. In **Plugin Manager**, install **Localhost Login** and activate it.
 
@@ -42,7 +42,7 @@ When signed out, open the login page on localhost. Choose **Localhost Login** be
 
 An active installation makes the picker available on local requests as soon as you upgrade, even if it was previously unavailable. Deactivate the plugin first if it should stay off.
 
-- **Active installation.** Update through Spice Shaker when 1.0.4 is available. For a manual update, replace the files in place and open the UserSpice update checker once the last check is more than three hours old.
+- **Active installation.** Select **1.0.4** in Spice Shaker when shown. For a manual update, extract [localhostlogin.zip](https://github.com/envesko/userspice-localhost-login/releases/download/v1.0.4/localhostlogin.zip), replace the files in place and open the UserSpice update checker once the last check is more than three hours old.
 - **Previously hidden button.** Older versions hid the button on deactivation. The upgrade preserves that preference. To show it again, open **Configure** and choose **Restore login link**.
 - **Deactivation.** Hiding the button only changes the login page. Deactivate the plugin to turn off the picker as well. Reactivating preserves the link preference.
 
